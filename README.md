@@ -1,4 +1,4 @@
-# OPTIMUS v6
+# OPTIMUS v9
 
 A local-first, plain-Markdown knowledge app. Your notes are `.md` text, links are `[[wikilinks]]`, and everything runs offline in the browser with no build step.
 
@@ -46,6 +46,38 @@ Tests: `node tests/core.test.js && node tests/features.test.js && node tests/v3.
 - **Full core-plugin list in Settings.** All 31 kepano core plugins are listed. Those marked "active" work. The rest show "not built yet (no effect)".
 
 To try attachments: open Tools > Import, and pick the files in `vault-sample/Attachments`. Then open "Attachments demo".
+
+## Security (v9)
+- Strict Content-Security-Policy, HSTS, and other headers are set in `vercel.json`. Scripts run only from this origin. Plugin loading is disabled automatically under this policy.
+- The API routes check the Origin header, limit request rate, and keep the Gemini and database keys on the server.
+- The sign-in passcode backs off after five wrong tries.
+- CI runs the tests and a dependency audit weekly, and Dependabot proposes updates.
+- Encrypted backup and restore-test scripts are in `scripts/`.
+- `SECURITY.md` lists every control, who owns it (code, platform, or you), and the steps before storing sensitive notes.
+
+## Ask AI and cloud sync (v8)
+- **Ask AI about my vault** (Tools or palette): sends your question and the assistant's summary (counts and note titles, not full note text) to `/api/ai`. The Gemini key stays on the server. The answer is saved as a note under `_reports/`.
+- **Sync to cloud / Load from cloud**: stores the whole vault JSON in a Neon Postgres table through `/api/sync`. Load asks before replacing local notes.
+- Both need the site deployed on Vercel. They show a clear message when opened as a file.
+- The service worker never caches `/api/` calls.
+- Setup steps and the variables you need are in `DEPLOY.md`.
+
+## Assistant and API keys (v7)
+- **Assistant** (sidebar health line, or Tools > Assistant): reads your vault and reports the current state (pages, health score, orphans, broken links, stale and verified notes, duplicate candidates). It then ranks what to upgrade next, most severe first, with the affected notes listed.
+- It tracks the score once a day, so the report can say whether you improved since the last recorded day.
+- It needs **no API key**. Everything runs on your device.
+- Command line: `node tools/optimus-cli.js assist <vault>`. It exits with code 1 when the status is critical, so it works in a scheduled check.
+
+### Keys you may need
+| What | Key | Where it goes |
+|---|---|---|
+| Built-in assistant, lint, dedup, site export | none | nothing |
+| AI-written answers (chat, smarter advice) | one key from Anthropic or OpenAI | a server-side proxy only, never in the app |
+| Cloud sign-in and sync | Supabase project URL and anon (public) key | the app may hold the anon key; never the service_role key |
+| Hosting (Netlify, Vercel, GitHub Pages) | account only | none |
+| Automated deploys | GitHub token | your CI secrets |
+
+Any key placed in the frontend can be read by anyone who opens the site, so AI keys always go on a server.
 
 ## Welcome and sign-in (v6)
 - On first open, OPTIMUS asks you to create a local account: a name and a passcode of at least 6 characters.

@@ -5,6 +5,7 @@
    node tools/optimus-cli.js dedup <vault>           duplicate candidates (audit only, never merges)
    node tools/optimus-cli.js tags <vault> <taxonomy.md>   tag audit against a taxonomy file
    node tools/optimus-cli.js pack <vault> <query>    AI context pack for notes matching a query
+   node tools/optimus-cli.js assist <vault> [--json] assistant report: current state and upgrades (no API key)
    node tools/optimus-cli.js site <vault> <outdir>   static site (no zip needed)
    node tools/optimus-cli.js zip  <vault> <out.zip>  static site as a zip
 */
@@ -17,6 +18,7 @@ const F = require(path.join(src, 'features.js'));
 const W = require(path.join(src, 'wiki.js'));
 const PUB = require(path.join(src, 'publish.js'));
 const Z = require(path.join(src, 'zip.js'));
+const A = require(path.join(src, 'assistant.js'));
 
 const SKIP_DIRS = new Set(['.git', '.obsidian', 'node_modules', '_archives', '_raw', '_readouts']);
 
@@ -37,7 +39,7 @@ function readVault(dir) {
 
 function main(argv) {
   const [cmd, dirArg, ...rest] = argv;
-  if (!cmd || !dirArg) { console.error('usage: optimus-cli <lint|dedup|tags|pack|site|zip> <vault> [args]'); return 2; }
+  if (!cmd || !dirArg) { console.error('usage: optimus-cli <lint|dedup|tags|assist|pack|site|zip> <vault> [args]'); return 2; }
   const dir = path.resolve(dirArg);
   if (!fs.existsSync(dir)) { console.error('no such folder: ' + dir); return 2; }
   const notes = readVault(dir);
@@ -71,6 +73,11 @@ function main(argv) {
       }
       console.log(issues ? `\n${issues} page(s) need tag fixes. Nothing was written.` : 'Tags match the taxonomy.');
       return 0;
+    }
+    case 'assist': {
+      const a = A.assess(index, notes, {});
+      console.log(rest.includes('--json') ? JSON.stringify(a, null, 2) : A.report(a));
+      return a.status === 'critical' ? 1 : 0;
     }
     case 'pack': {
       const q = rest.join(' ');

@@ -9,6 +9,8 @@
   const Z = window.OptimusZip;
   const FS = window.OptimusFS;
   const AUTH = window.OptimusAuth;
+  const ASSIST = window.OptimusAssistant;
+  const CLOUD = window.OptimusCloud;
   const V = window.OptimusV3;
   // Full kepano core-plugins.json list. IMPLEMENTED marks the ones OPTIMUS actually does.
   const CORE_PLUGINS = ['file-explorer','global-search','switcher','graph','backlink','outgoing-link','tag-pane','page-preview','daily-notes','templates','note-composer','command-palette','slash-command','editor-status','markdown-importer','zk-prefixer','random-note','outline','word-count','slides','audio-recorder','workspaces','file-recovery','publish','sync','canvas','properties','footnotes','bases','webviewer'];
@@ -257,6 +259,7 @@
   function renderAll() {
     document.body.classList.toggle('empty', !current);
     rebuild();
+    updateHealthPill();
     renderTree();
     renderPreview();
     renderSide();
@@ -586,6 +589,11 @@
       ['Move note to Permanent', () => moveStage('permanent')],
       ['New Zettelkasten note', newZkNote],
       ['Lint vault (wiki-lint)', runLint],
+      ['Assistant: status and upgrades', showAssistant],
+      ['Ask AI about my vault', askAI],
+      ['Sync to cloud', cloudPush],
+      ['Load from cloud', cloudPull],
+      ['Cloud sync token', cloudSettings],
       ['Check tags against taxonomy', checkTaxonomy],
       ['Insert table (query view)', insertTable],
       ['Export site as zip', exportSite],
@@ -895,6 +903,11 @@
       { label: 'AI context pack', hint: 'export', run: showAiPack },
       { label: 'History: restore a snapshot', hint: 'file recovery', run: showHistory },
       { label: 'Attachments', hint: 'PDF, audio, images', run: attachmentList },
+      { label: 'Assistant: status and upgrades', hint: 'no API key', run: showAssistant },
+      { label: 'Ask AI about my vault', hint: 'Gemini', run: askAI },
+      { label: 'Sync to cloud', hint: 'Neon', run: cloudPush },
+      { label: 'Load from cloud', hint: 'Neon', run: cloudPull },
+      { label: 'Cloud sync token', hint: 'stored in this browser', run: cloudSettings },
       { label: 'Lint vault', hint: 'wiki-lint', run: runLint },
       { label: 'Tag check', hint: 'taxonomy', run: checkTaxonomy },
       { label: 'Insert table', hint: 'query view', run: insertTable },
@@ -906,6 +919,7 @@
   }
 
   $('#btn-views').onclick = showViews;
+  $('#health') && ($('#health').onclick = showAssistant);
   $('#btn-query').onclick = showQueryShortcut;
   $('#btn-tools').onclick = showTools;
 
@@ -1055,7 +1069,11 @@
     notify: (msg) => setStatus(msg),
   });
 
+  // A strict Content-Security-Policy blocks eval-style code. Detect it once and disable plugins cleanly.
+  const PLUGINS_ALLOWED = (() => { try { new Function('return 1')(); return true; } catch (_) { return false; } })();
+
   async function runPlugins() {
+    if (!PLUGINS_ALLOWED) return;
     let reg = {};
     try { reg = (await metaGet('plugins')) || {}; } catch (_) { return; }
     for (const p of P.enabled(reg)) {
@@ -1065,6 +1083,7 @@
   }
 
   async function installPluginFolder() {
+    if (!PLUGINS_ALLOWED) { alert('Plugins are disabled by this site\'s security policy (Content-Security-Policy blocks code loaded at runtime).'); return; }
     if (!window.showDirectoryPicker) { alert('Plugin folders need a Chromium browser.'); return; }
     let dir;
     try { dir = await window.showDirectoryPicker({ mode: 'read' }); } catch (_) { return; }
@@ -1102,6 +1121,96 @@
     $('#mb-edit').onclick = () => { setMode('edit'); document.body.classList.remove('drawer', 'panel'); };
     $('#mb-read').onclick = () => { setMode('read'); document.body.classList.remove('drawer', 'panel'); };
     $('#mb-links').onclick = () => { document.body.classList.toggle('panel'); document.body.classList.remove('drawer'); };
+  }
+
+  /* ---------- Assistant: monitor, track, advise (no API keys) ---------- */
+  const dayKey = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);
+
+  function trackScore(a) {
+    vault.metrics = vault.metrics || [];
+    const day = dayKey();
+    const last = vault.metrics[vault.metrics.length - 1];
+    if (last && last.day === day) { last.score = a.score; last.pages = a.pages; }
+    else vault.metrics.push({ day, score: a.score, pages: a.pages });
+    if (vault.metrics.length > 365) vault.metrics = vault.metrics.slice(-365);
+  }
+
+  function trendLine(a) {
+    const m = vault.metrics || [];
+    const prev = m.filter((x) => x.day !== dayKey()).pop();
+    if (!prev) return 'Trend: first recorded day.';
+    const d = a.score - prev.score;
+    return `Trend since ${prev.day}: ${d > 0 ? '+' : ''}${d} (${prev.score} → ${a.score}).`;
+  }
+
+  function updateHealthPill() {
+    const pill = $('#health');
+    if (!pill) return;
+    if (!Object.keys(vault.notes).length) { pill.textContent = ''; return; }
+    const a = ASSIST.assess(index, vault.notes, { dedup: false });
+    pill.textContent = `Health ${a.score}/100 · ${a.status} · ${a.upgrades.length} to upgrade`;
+    pill.className = 'health ' + a.status;
+  }
+
+  function showAssistant() {
+    const a = ASSIST.assess(index, vault.notes, {});
+    trackScore(a);
+    const body = `---\ntype: report\ngenerated: ${new Date().toISOString()}\n---\n${ASSIST.report(a)}\n\n${trendLine(a)}\n`;
+    const id = `_reports/Assistant ${dayKey()}`;
+    if (!vault.notes[id]) createNote(id, body); else { vault.notes[id].content = body; }
+    save(); openNote(id);
+  }
+
+  /* ---------- Ask AI (Gemini, through /api/ai) and cloud sync (Neon, through /api/sync) ---------- */
+  async function askAI() {
+    if (!CLOUD.online()) { alert('Ask AI works on the deployed site (Vercel), not when opened as a file.'); return; }
+    const q = prompt('Ask about your vault (the assistant sends a summary, not your full notes):', '');
+    if (!q || !q.trim()) return;
+    const summary = ASSIST.report(ASSIST.assess(index, vault.notes, { dedup: false })).slice(0, 12000);
+    setStatus('Asking Gemini…');
+    try {
+      const { text, model } = await CLOUD.ask(q.trim(), summary);
+      const id = `_reports/AI ${dayKey()} ${new Date().toTimeString().slice(0, 5).replace(':', '')}`;
+      createNote(id, `---\ntype: ai-answer\nmodel: ${model}\n---\n## Question\n${q.trim()}\n\n## Answer\n${text}\n`);
+      openNote(id);
+      setStatus('AI answer saved');
+    } catch (e) {
+      setStatus('AI failed');
+      alert(e.message);
+    }
+  }
+
+  function cloudSettings() {
+    const t = prompt('Sync token (the SYNC_TOKEN you set in Vercel). Stored only in this browser:', CLOUD.token());
+    if (t === null) return;
+    if (!t.trim()) { alert('Enter the token to enable sync.'); return; }
+    CLOUD.setToken(t);
+    setStatus('Sync token saved');
+  }
+
+  async function cloudPush() {
+    if (!CLOUD.online()) { alert('Sync works on the deployed site (Vercel).'); return; }
+    if (!CLOUD.token()) { cloudSettings(); if (!CLOUD.token()) return; }
+    setStatus('Syncing…');
+    try {
+      await CLOUD.push({ notes: vault.notes, types: vault.types || {}, metrics: vault.metrics || [] });
+      setStatus('Synced to cloud ' + new Date().toLocaleTimeString());
+    } catch (e) { setStatus('Sync failed'); alert(e.message); }
+  }
+
+  async function cloudPull() {
+    if (!CLOUD.online()) { alert('Sync works on the deployed site (Vercel).'); return; }
+    if (!CLOUD.token()) { cloudSettings(); if (!CLOUD.token()) return; }
+    if (!confirm('Replace this browser\'s notes with the cloud copy?')) return;
+    try {
+      const { data } = await CLOUD.pull();
+      if (!data) { alert('The cloud has no vault yet. Sync to it first.'); return; }
+      vault.notes = data.notes || {};
+      vault.types = data.types || {};
+      vault.metrics = data.metrics || [];
+      current = null;
+      save(); renderAll(); setStatus('Loaded from cloud');
+    } catch (e) { setStatus('Load failed'); alert(e.message); }
   }
 
   /* ---------- Welcome screen ---------- */

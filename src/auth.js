@@ -42,12 +42,35 @@
     try { const r = JSON.parse(storage.getItem(KEY)); return r && r.hash ? r : null; } catch (_) { return null; }
   }
 
-  async function signIn(passcode, storage) {
+  // Back-off after repeated wrong passcodes: 5 free tries, then 30 s, doubling, capped at 15 min.
+  const ATTEMPTS_KEY = 'optimus.attempts';
+  const FREE_TRIES = 5;
+  function lockState(storage, now = Date.now()) {
+    let a = { fails: 0, until: 0 };
+    try { a = { ...a, ...JSON.parse(storage.getItem(ATTEMPTS_KEY)) }; } catch (_) {}
+    return { locked: now < a.until, waitMs: Math.max(0, a.until - now), fails: a.fails };
+  }
+  function recordFailure(storage, now = Date.now()) {
+    const { fails } = lockState(storage, now);
+    const n = fails + 1;
+    const wait = n < FREE_TRIES ? 0 : Math.min(15 * 60000, 30000 * 2 ** (n - FREE_TRIES));
+    storage.setItem(ATTEMPTS_KEY, JSON.stringify({ fails: n, until: now + wait }));
+    return { fails: n, waitMs: wait };
+  }
+  function clearFailures(storage) { storage.removeItem(ATTEMPTS_KEY); }
+
+  async function signIn(passcode, storage, now = Date.now()) {
     const rec = account(storage);
     if (!rec) throw new Error('No account on this device yet');
+    const gate = lockState(storage, now);
+    if (gate.locked) throw new Error(`Too many attempts. Try again in ${Math.ceil(gate.waitMs / 1000)} s`);
     const hash = await derive(passcode, unb64(rec.salt));
-    if (!constantTimeEqual(hash, unb64(rec.hash))) throw new Error('Wrong passcode');
-    storage.setItem('optimus.session', JSON.stringify({ name: rec.name, at: Date.now() }));
+    if (!constantTimeEqual(hash, unb64(rec.hash))) {
+      recordFailure(storage, now);
+      throw new Error('Wrong passcode');
+    }
+    clearFailures(storage);
+    storage.setItem('optimus.session', JSON.stringify({ name: rec.name, at: now }));
     return { name: rec.name };
   }
 
@@ -57,5 +80,5 @@
 
   function signOut(storage) { storage.removeItem('optimus.session'); }
 
-  return { createAccount, account, signIn, session, signOut, constantTimeEqual };
+  return { createAccount, account, signIn, session, signOut, constantTimeEqual, lockState, recordFailure, clearFailures };
 });

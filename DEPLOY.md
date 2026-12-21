@@ -50,3 +50,24 @@ node tools/optimus-cli.js zip ~/vault site.zip
 
 - Notes tagged `visibility/internal` or `visibility/pii` are left out of site exports.
 - Plugins run with full access to the app. Install only code you trust.
+
+## Vercel with Gemini and Neon (v8)
+
+1. **Push the folder to GitHub**, then import it at vercel.com/new. Framework preset: Other. Root directory: the folder that contains `index.html` and `api/`.
+2. **Create a Neon database** at neon.tech. Copy its connection string (it starts with `postgresql://`).
+3. **Get a Gemini key** in Google AI Studio.
+4. **Add these environment variables in Vercel** (Settings → Environment Variables). Do not put them in code or chat:
+
+| Name | Value | Required |
+|---|---|---|
+| `GEMINI_API_KEY` | your Gemini key | for Ask AI |
+| `GEMINI_MODEL` | e.g. `gemini-2.0-flash` (check the current model name in AI Studio) | optional |
+| `DATABASE_URL` | the Neon connection string | for cloud sync |
+| `SYNC_TOKEN` | a long random string you make up (for example from `openssl rand -hex 32`) | for cloud sync |
+
+5. **Redeploy** after adding variables. Variables apply only to new deployments.
+6. **In OPTIMUS**, open Tools → Cloud sync token and paste the same `SYNC_TOKEN`. It is saved in this browser only.
+
+Anyone who knows `SYNC_TOKEN` can read and overwrite the synced vault. Keep it private, and use a fresh token if it leaks. This setup is for one person. It is not multi-user.
+
+Local check: `npm install` then `npx vercel dev`, which runs the API routes locally with your environment variables.
