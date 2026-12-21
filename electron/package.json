@@ -1,0 +1,11 @@
+{
+  "name": "optimus",
+  "version": "3.1.0",
+  "description": "OPTIMUS knowledge app",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node tests/core.test.js && node tests/features.test.js && node tests/v3.test.js && node tests/wiki.test.js"
+  },
+  "devDependencies": { "electron": "^33.0.0" }
+}

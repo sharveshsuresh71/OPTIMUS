@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>OPTIMUS</title>
+<meta name="description" content="OPTIMUS: a plain-Markdown knowledge app with links, graph, and wiki maintenance.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Anton+SC&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="src/styles.css">
+</head>
+<body data-theme="dark" class="empty">
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand">
+      <svg viewBox="-50 -50 100 100" aria-hidden="true"><path fill="#fff" d="M 1.5,23 L 1.5,33 C 1.5,38.5 6,43 11.5,43 L 16.5,43 C 22,43 26.5,38.5 26.5,33 Q 28,28 33,26.5 C 38.5,26.5 43,22 43,16.5 L 43,11.5 C 43,6 38.5,1.5 33,1.5 L 23,1.5 Q 12,12 1.5,23 Z"/><path fill="#fff" transform="rotate(90)" d="M 1.5,23 L 1.5,33 C 1.5,38.5 6,43 11.5,43 L 16.5,43 C 22,43 26.5,38.5 26.5,33 Q 28,28 33,26.5 C 38.5,26.5 43,22 43,16.5 L 43,11.5 C 43,6 38.5,1.5 33,1.5 L 23,1.5 Q 12,12 1.5,23 Z"/><path fill="#fff" transform="rotate(180)" d="M 1.5,23 L 1.5,33 C 1.5,38.5 6,43 11.5,43 L 16.5,43 C 22,43 26.5,38.5 26.5,33 Q 28,28 33,26.5 C 38.5,26.5 43,22 43,16.5 L 43,11.5 C 43,6 38.5,1.5 33,1.5 L 23,1.5 Q 12,12 1.5,23 Z"/><path fill="#fff" transform="rotate(270)" d="M 1.5,23 L 1.5,33 C 1.5,38.5 6,43 11.5,43 L 16.5,43 C 22,43 26.5,38.5 26.5,33 Q 28,28 33,26.5 C 38.5,26.5 43,22 43,16.5 L 43,11.5 C 43,6 38.5,1.5 33,1.5 L 23,1.5 Q 12,12 1.5,23 Z"/></svg>
+      <span data-scramble>OPTIMUS</span>
+    </div>
+    <div class="toolbar">
+      <button id="btn-new" class="primary" title="New note (Ctrl+N)" data-scramble>+ Note</button>
+      <button id="btn-daily" title="Daily note (Ctrl+D)" data-scramble>Daily</button>
+      <button id="btn-palette" title="Command palette (Ctrl+P)">⌘</button>
+    </div>
+    <input id="filter" placeholder="Filter notes…" autocomplete="off">
+    <nav id="tree"></nav>
+    <footer class="sidebar-foot">
+      <button id="btn-graph" title="Graph (Ctrl+G)" data-scramble>Graph</button>
+      <button id="btn-health" title="Vault health (Ctrl+Shift+H)" data-scramble>Health</button>
+      <button id="btn-views" title="Smart views (Ctrl+Shift+V)" data-scramble>Views</button>
+      <button id="btn-query" title="Query (Ctrl+Shift+Q)" data-scramble>Query</button>
+      <button id="btn-tools" title="Tools, settings, I/O" data-scramble>Tools</button>
+    </footer>
+  </aside>
+
+  <main id="main">
+    <div class="topbar">
+      <button id="btn-menu" class="mobile-only" title="Notes">☰</button>
+      <span id="note-title">No note open</span>
+      <span id="status"></span>
+      <div class="modes">
+        <button id="mode-edit" class="on">Edit</button>
+        <button id="mode-split">Split</button>
+        <button id="mode-read">Read</button>
+      </div>
+    </div>
+
+    <section id="welcome" aria-label="Welcome">
+      <video id="welcome-video" muted loop playsinline preload="metadata" aria-hidden="true"></video>
+      <div class="veil"></div>
+      <div class="dots"></div>
+      <div class="watermark" aria-hidden="true">Vault</div>
+      <div class="copy">
+        <h1><span id="wl1">Think</span><br><span id="wl2">in links.</span></h1>
+        <p>Plain Markdown, linked by design. Every note you write becomes part of a network you can see, search, and maintain.</p>
+        <div class="cta">
+          <button id="welcome-new" class="primary" data-scramble>Create a note</button>
+          <button id="welcome-open" data-scramble>Open a folder</button>
+          <button id="welcome-cmd" data-scramble>Command palette</button>
+        </div>
+      </div>
+      <div class="foot">Move the pointer across the video to scrub it</div>
+    </section>
+
+    <div id="panes">
+      <textarea id="editor" spellcheck="false" placeholder="Start writing. Use [[links]], #tags, and ---frontmatter---"></textarea>
+      <article id="preview"></article>
+    </div>
+    <div id="ac" class="autocomplete hidden"></div>
+  </main>
+
+  <aside id="side">
+    <section><h4>Properties</h4><div id="props"></div></section>
+    <section><h4>Backlinks <span id="bl-count"></span></h4><ul id="backlinks"></ul></section>
+    <section><h4>Outgoing</h4><ul id="outgoing"></ul></section>
+    <section><h4>Unlinked mentions</h4><ul id="suggest"></ul></section>
+    <section><h4>Tags</h4><div id="tags"></div></section>
+    <section><h4>Outline</h4><ul id="outline"></ul></section>
+  </aside>
+</div>
+
+<nav id="mobilebar" class="mobile-only">
+  <button id="mb-notes">Notes</button>
+  <button id="mb-edit">Edit</button>
+  <button id="mb-read">Read</button>
+  <button id="mb-links">Links</button>
+</nav>
+
+<div id="overlay" class="hidden">
+  <div id="modal">
+    <input id="modal-input" autocomplete="off">
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<input type="file" id="file-in" multiple hidden>
+<script src="src/core.js"></script>
+<script src="src/features.js"></script>
+<script src="src/v3.js"></script>
+<script src="src/wiki.js"></script>
+<script src="src/plugins.js"></script>
+<script src="src/zip.js"></script>
+<script src="src/publish.js"></script>
+<script src="src/vault-fs.js"></script>
+<script src="src/ui.js"></script>
+<script src="src/app.js"></script>
+<script>if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
