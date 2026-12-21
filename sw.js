@@ -1,5 +1,5 @@
 /* OPTIMUS service worker: caches the app shell so it opens offline. Bump VERSION when files change. */
-const VERSION = 'optimus-v8-0';
+const VERSION = 'optimus-v10-0';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'icon.svg',
   'src/styles.css', 'src/core.js', 'src/features.js', 'src/v3.js', 'src/wiki.js', 'src/plugins.js',

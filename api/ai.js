@@ -1,15 +1,16 @@
 /* POST /api/ai  { prompt, context? }  ->  { text }
    Calls Gemini with the key from the GEMINI_API_KEY environment variable. The key never reaches the browser. */
 'use strict';
-const { validateAsk, buildGeminiBody, parseGeminiResponse, originAllowed, rateLimit } = require('./lib.js');
+const { validateAsk, buildGeminiBody, parseGeminiResponse, originAllowed, siteOf, rateLimit } = require('./lib.js');
 
 const limits = new Map();
 
-const MODEL = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  if (!originAllowed(req.headers.origin, process.env.ALLOWED_ORIGINS)) return res.status(403).json({ error: 'Origin not allowed.' });
+  const site = siteOf(req);
+  if (!originAllowed(req.headers.origin, site.host, site.proto, process.env.ALLOWED_ORIGINS)) return res.status(403).json({ error: 'Request must come from this site.' });
   const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
   const rl = rateLimit(limits, ip, { max: 20, windowMs: 60000 });
   res.setHeader('X-RateLimit-Remaining', String(rl.remaining));

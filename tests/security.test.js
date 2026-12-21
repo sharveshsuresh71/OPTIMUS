@@ -31,10 +31,11 @@ assert.ok(!/\son[a-z]+\s*=\s*["']/i.test(html), 'no inline on* handlers in HTML'
 for (const m of html.matchAll(/<script[^>]+src="([^"]+)"/g)) assert.ok(!/^https?:/.test(m[1]) && fs.existsSync(path.join(root, m[1])), 'local script ' + m[1]);
 
 // ---- API origin and rate limits
-assert.strictEqual(L.originAllowed('https://optimus.example', 'https://optimus.example'), true);
-assert.strictEqual(L.originAllowed('https://evil.example', 'https://optimus.example'), false);
-assert.strictEqual(L.originAllowed(undefined, 'https://optimus.example'), false, 'missing origin refused on AI route');
-assert.strictEqual(L.originAllowed('https://a.example', ''), false, 'unset allow-list denies');
+assert.strictEqual(L.originAllowed('https://app.vercel.app', 'app.vercel.app', 'https'), true, 'own site allowed by default');
+assert.strictEqual(L.originAllowed('https://evil.example', 'app.vercel.app', 'https'), false, 'other site refused');
+assert.strictEqual(L.originAllowed(undefined, 'app.vercel.app', 'https'), false, 'missing origin refused');
+assert.strictEqual(L.originAllowed('http://app.vercel.app', 'app.vercel.app', 'https'), false, 'protocol must match');
+assert.strictEqual(L.originAllowed('https://friend.example', 'app.vercel.app', 'https', 'https://friend.example'), true, 'optional extra origin');
 const store = new Map();
 const first = L.rateLimit(store, '1.2.3.4', { max: 2, windowMs: 1000, now: 0 });
 assert.strictEqual(first.ok, true);

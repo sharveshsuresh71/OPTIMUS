@@ -2,8 +2,8 @@ const assert = require('assert');
 const L = require('../api/lib.js');
 assert.strictEqual(L.validateAsk(null).ok, false);
 assert.strictEqual(L.validateAsk({ prompt: '   ' }).ok, false);
-assert.strictEqual(L.validateAsk({ prompt: 'x'.repeat(2001) }).ok, false, 'prompt length limit');
-assert.strictEqual(L.validateAsk({ prompt: 'hi', context: 'c'.repeat(12001) }).ok, false, 'context length limit');
+assert.strictEqual(L.validateAsk({ prompt: 'x'.repeat(20001) }).ok, false, 'prompt length limit');
+assert.strictEqual(L.validateAsk({ prompt: 'hi', context: 'c'.repeat(400001) }).ok, false, 'context length limit');
 const ok = L.validateAsk({ prompt: ' what next? ', context: 'summary' });
 assert.deepStrictEqual([ok.ok, ok.prompt, ok.context], [true, 'what next?', 'summary']);
 

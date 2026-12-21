@@ -1,6 +1,6 @@
 {
   "name": "optimus",
-  "version": "7.0.0",
+  "version": "10.0.0",
   "private": true,
   "description": "OPTIMUS knowledge app. Static site plus Vercel API routes (Gemini proxy, Neon sync).",
   "dependencies": { "@neondatabase/serverless": "^0.10.0" },

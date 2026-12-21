@@ -61,9 +61,9 @@ node tools/optimus-cli.js zip ~/vault site.zip
 | Name | Value | Required |
 |---|---|---|
 | `GEMINI_API_KEY` | your Gemini key | for Ask AI |
-| `GEMINI_MODEL` | e.g. `gemini-2.0-flash` (check the current model name in AI Studio) | optional |
+| `GEMINI_MODEL` | `gemini-2.5-flash` (default). Check AI Studio for newer names | optional |
 | `DATABASE_URL` | the Neon connection string | for cloud sync |
-| `SYNC_TOKEN` | a long random string you make up (for example from `openssl rand -hex 32`) | for cloud sync |
+| `SYNC_TOKEN` | a random string. In OPTIMUS, Tools → Cloud sync token → OK generates one | for cloud sync |
 
 5. **Redeploy** after adding variables. Variables apply only to new deployments.
 6. **In OPTIMUS**, open Tools → Cloud sync token and paste the same `SYNC_TOKEN`. It is saved in this browser only.
@@ -71,3 +71,18 @@ node tools/optimus-cli.js zip ~/vault site.zip
 Anyone who knows `SYNC_TOKEN` can read and overwrite the synced vault. Keep it private, and use a fresh token if it leaks. This setup is for one person. It is not multi-user.
 
 Local check: `npm install` then `npx vercel dev`, which runs the API routes locally with your environment variables.
+
+## Sync token: how to make one
+- **Easiest:** in OPTIMUS, open Tools → Cloud sync token, leave the box empty, press OK. A 64-character token is shown. Copy it into Vercel as `SYNC_TOKEN`, redeploy, and press OK.
+- **Terminal:** `openssl rand -hex 32` prints a token you can paste into both places.
+- Keep the token private. Anyone with it can read or overwrite your synced vault.
+
+## Gemini model
+Use `gemini-2.5-flash` (the default). To check for newer names, open Google AI Studio → Get API key → Models, and copy the name exactly into `GEMINI_MODEL`.
+
+## Origin
+Nothing to set. The API accepts requests from the site it runs on. `ALLOWED_ORIGINS` is optional, for extra domains only.
+
+## Size
+- Ask AI accepts prompts up to 20,000 characters and summaries up to 400,000 characters.
+- Sync accepts one vault up to about 4 MB per save. Vercel does not allow larger single requests. For bigger vaults, store each note as its own row, which is the next planned change.

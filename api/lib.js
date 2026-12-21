@@ -2,7 +2,8 @@
 'use strict';
 const crypto = require('crypto');
 
-const LIMITS = { prompt: 2000, context: 12000, sync: 4 * 1024 * 1024 };
+// Vercel functions accept requests up to about 4.5 MB, so the sync body stays under that.
+const LIMITS = { prompt: 20000, context: 400000, sync: 4 * 1024 * 1024 };
 
 // Validate the body of an /api/ai request.
 function validateAsk(body) {
@@ -46,11 +47,22 @@ function tokenOk(header, expected) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-// Origin allow-list from ALLOWED_ORIGINS (comma-separated). A missing Origin header is refused.
-function originAllowed(origin, allowedList) {
+// The request's own site is always allowed (no setting needed).
+// Extra origins can be added with ALLOWED_ORIGINS (optional, comma-separated).
+// A request with no Origin header is refused on routes that call this.
+function originAllowed(origin, host, proto, extra) {
   if (typeof origin !== 'string' || !origin) return false;
-  const list = (allowedList || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const own = host ? `${proto || 'https'}://${host}` : '';
+  if (own && origin === own) return true;
+  const list = (extra || '').split(',').map((s) => s.trim()).filter(Boolean);
   return list.includes(origin);
+}
+
+// Read the public host and protocol, honoring Vercel's forwarding headers.
+function siteOf(req) {
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+  const proto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim();
+  return { host, proto };
 }
 
 // Fixed-window rate limiter. Pass a Map as the store. Serverless instances do not share memory,
@@ -62,4 +74,4 @@ function rateLimit(store, key, { max = 20, windowMs = 60000, now = Date.now() } 
   return { ok: w.count <= max, remaining: Math.max(0, max - w.count) };
 }
 
-module.exports = { originAllowed, rateLimit, validateAsk, buildGeminiBody, parseGeminiResponse, tokenOk, SYSTEM };
+module.exports = { originAllowed, siteOf, rateLimit, validateAsk, buildGeminiBody, parseGeminiResponse, tokenOk, SYSTEM };

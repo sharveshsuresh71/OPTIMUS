@@ -1181,10 +1181,15 @@
   }
 
   function cloudSettings() {
-    const t = prompt('Sync token (the SYNC_TOKEN you set in Vercel). Stored only in this browser:', CLOUD.token());
+    const t = prompt('Sync token. Paste it here, or leave as is and press OK to generate a new one.\n\nThe same value must be the SYNC_TOKEN in Vercel. Stored only in this browser:', CLOUD.token() || '');
     if (t === null) return;
-    if (!t.trim()) { alert('Enter the token to enable sync.'); return; }
-    CLOUD.setToken(t);
+    let token = t.trim();
+    if (!token) {
+      const bytes = crypto.getRandomValues(new Uint8Array(32));
+      token = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+      prompt('Copy this token into Vercel as SYNC_TOKEN, then redeploy. Then press OK:', token);
+    }
+    CLOUD.setToken(token);
     setStatus('Sync token saved');
   }
 

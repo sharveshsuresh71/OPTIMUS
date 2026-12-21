@@ -3,7 +3,7 @@
    Personal use: one shared SYNC_TOKEN (Bearer) guards it. Set DATABASE_URL and SYNC_TOKEN in Vercel. */
 'use strict';
 const { neon } = require('@neondatabase/serverless');
-const { LIMITS, tokenOk, originAllowed } = require('./lib.js');
+const { LIMITS, tokenOk, originAllowed, siteOf } = require('./lib.js');
 
 let sqlPromise = null;
 function db() {
@@ -19,7 +19,8 @@ function db() {
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   // Same-site GETs often carry no Origin header. If one is present it must be allowed; the token is always required.
-  if (req.headers.origin && !originAllowed(req.headers.origin, process.env.ALLOWED_ORIGINS)) return res.status(403).json({ error: 'Origin not allowed.' });
+  const site = siteOf(req);
+  if (req.headers.origin && !originAllowed(req.headers.origin, site.host, site.proto, process.env.ALLOWED_ORIGINS)) return res.status(403).json({ error: 'Request must come from this site.' });
   if (!tokenOk(req.headers.authorization, process.env.SYNC_TOKEN)) return res.status(401).json({ error: 'Unauthorized.' });
   try {
     const sql = await db();

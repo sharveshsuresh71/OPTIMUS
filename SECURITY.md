@@ -19,7 +19,7 @@ Three owners appear below. **Code** means this repo enforces it. **Platform** me
 | Third-party script control | Code | Scripts load only from this origin. The only third-party hosts are Google Fonts and the CloudFront welcome video, both allowed explicitly in CSP. |
 | WAF, CDN, DDoS protection | Platform + You | Vercel's firewall and CDN apply. For a WAF and bot rules, put Cloudflare in front (**You**). |
 | Rate limiting | Code (partial) | `/api/ai` allows 20 requests per minute per IP, per instance. For a hard limit across instances, add a shared store such as Upstash Redis (**You**). |
-| Origin control on API routes | Code | `ALLOWED_ORIGINS` must list your domain (**You** set it). `/api/ai` refuses requests without an allowed Origin. |
+| Origin control on API routes | Code | API routes accept only requests from their own site by default. `ALLOWED_ORIGINS` is optional for extra domains. |
 | Hidden origin IP | Platform + You | Vercel fronts the app. If you use Cloudflare, keep DNS records proxied (orange cloud). Neon is reachable only through its connection string. |
 | Patching | Code | Dependabot opens update PRs weekly. CI runs `npm audit --audit-level=high` and fails on high or critical issues. |
 | Secret handling | Code + You | CI blocks committed keys and database URLs. Keys live only in Vercel environment variables. Rotate any key that was ever pasted into a chat or a file. |
@@ -31,7 +31,7 @@ Three owners appear below. **Code** means this repo enforces it. **Platform** me
 
 ## Before you store anything sensitive
 1. Confirm HTTPS and the security headers with https://securityheaders.com and https://observatory.mozilla.org.
-2. Set `ALLOWED_ORIGINS` to your domain only.
+2. Confirm the API rejects requests from other sites.
 3. Turn on MFA on every admin account.
 4. Run a backup and a restore test.
 5. Read the CI audit results each week.
