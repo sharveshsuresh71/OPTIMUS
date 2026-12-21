@@ -8,6 +8,7 @@
   const PUB = window.OptimusPublish;
   const Z = window.OptimusZip;
   const FS = window.OptimusFS;
+  const AUTH = window.OptimusAuth;
   const V = window.OptimusV3;
   // Full kepano core-plugins.json list. IMPLEMENTED marks the ones OPTIMUS actually does.
   const CORE_PLUGINS = ['file-explorer','global-search','switcher','graph','backlink','outgoing-link','tag-pane','page-preview','daily-notes','templates','note-composer','command-palette','slash-command','editor-status','markdown-importer','zk-prefixer','random-note','outline','word-count','slides','audio-recorder','workspaces','file-recovery','publish','sync','canvas','properties','footnotes','bases','webviewer'];
@@ -1104,15 +1105,86 @@
   }
 
   /* ---------- Welcome screen ---------- */
-  function bindWelcome() {
+  /* ---------- Sign-in gate ---------- */
+  let signedInName = null;
+
+  function setGateMode(mode, error = '') {
+    const acct = AUTH.account(localStorage);
+    const creating = mode === 'create' || (!acct && mode !== 'signin');
+    $('#gate-title').textContent = creating ? 'Hello. Set up' : 'Welcome back';
+    $('#gate-note').textContent = creating
+      ? 'Create a local account for this device. Choose a passcode of at least 6 characters.'
+      : 'Enter your passcode to open your notes.';
+    $('#gate-name-row').classList.toggle('hidden', !creating);
+    $('#gate-confirm-row').classList.toggle('hidden', !creating);
+    $('#gate-submit').textContent = creating ? 'Create account' : 'Sign in';
+    $('#gate-error').textContent = error;
+    $('#gate').dataset.mode = creating ? 'create' : 'signin';
+  }
+
+  function showGate() {
+    document.body.classList.add('locked');
+    $('#gate').classList.remove('hidden');
+    setGateMode(AUTH.account(localStorage) ? 'signin' : 'create');
+    setTimeout(() => $(AUTH.account(localStorage) ? '#gate-pass' : '#gate-name').focus(), 50);
+  }
+
+  function hideGate(name) {
+    signedInName = name;
+    document.body.classList.remove('locked');
+    $('#gate').classList.add('hidden');
+    $('#gate-form').reset();
+    bindWelcome(true);
+  }
+
+  function bindGate() {
+    // No "create another account" option: creating one would overwrite the stored passcode.
+    $('#gate-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const creating = $('#gate').dataset.mode === 'create';
+      const pass = $('#gate-pass').value;
+      try {
+        if (creating) {
+          if (pass !== $('#gate-confirm').value) throw new Error('Passcodes do not match');
+          await AUTH.createAccount($('#gate-name').value, pass, localStorage);
+          const s = await AUTH.signIn(pass, localStorage);
+          hideGate(s.name);
+        } else {
+          const s = await AUTH.signIn(pass, localStorage);
+          hideGate(s.name);
+        }
+      } catch (err) {
+        $('#gate-error').textContent = err.message || 'Could not sign in';
+      }
+    };
+    const sess = AUTH.session(localStorage);
+    if (sess) hideGate(sess.name); else showGate();
+  }
+
+  function signOutNow() {
+    AUTH.signOut(localStorage);
+    signedInName = null;
+    showGate();
+  }
+
+  let welcomeBound = false;
+  function bindWelcome(greeting) {
     $('#welcome-new').onclick = () => newNote();
     $('#welcome-open').onclick = () => openFolderVault();
-    $('#welcome-cmd').onclick = () => palette();
+    if (!welcomeBound) {
+      welcomeBound = true;
+      $('#welcome-cmd').onclick = () => palette();
+      $('#welcome-signout').onclick = signOutNow;
+    }
     const UI = window.OptimusUI;
-    if (UI) {
+    if (UI && greeting) {
+      const who = signedInName || 'boss';
+      UI.reveal($('#wl1'), 'Hello,', 200);
+      UI.reveal($('#wl2'), who + '.', 600);
+    } else if (UI) {
       UI.reveal($('#wl1'), 'Think', 200);
       UI.reveal($('#wl2'), 'in links.', 600);
-      UI.scrubVideo($('#welcome-video'), $('#welcome'));
+      if (!welcomeBound || !bindWelcome.scrub) { bindWelcome.scrub = true; UI.scrubVideo($('#welcome-video'), $('#welcome')); }
     }
     // Video is optional: load only if the browser is online and the file is reachable.
     const v = $('#welcome-video');
@@ -1127,7 +1199,8 @@
   if (last && vault.notes[last]) openNote(last);
   applyFeatureVisibility();
   bindMobile();
-  bindWelcome();
+  bindWelcome(false);
+  bindGate();
   renderTree();
   restoreFolder().catch(() => {});
   runPlugins().catch(() => {});

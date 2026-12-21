@@ -1,9 +1,9 @@
 /* OPTIMUS service worker: caches the app shell so it opens offline. Bump VERSION when files change. */
-const VERSION = 'optimus-v5-0';
+const VERSION = 'optimus-v6-0';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'icon.svg',
   'src/styles.css', 'src/core.js', 'src/features.js', 'src/v3.js', 'src/wiki.js', 'src/plugins.js',
-  'src/zip.js', 'src/publish.js', 'src/vault-fs.js', 'src/ui.js', 'src/app.js',
+  'src/zip.js', 'src/publish.js', 'src/vault-fs.js', 'src/ui.js', 'src/auth.js', 'src/app.js',
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

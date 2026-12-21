@@ -1,0 +1,21 @@
+const assert = require('assert');
+const A = require('../src/auth.js');
+const mem = () => { const m = {}; return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: (k) => { delete m[k]; } }; };
+(async () => {
+  const s = mem();
+  await assert.rejects(A.createAccount('', 'secret1', s), /name/);
+  await assert.rejects(A.createAccount('Boss', 'short', s), /6 characters/);
+  await A.createAccount('Boss', 'secret1', s);
+  const rec = A.account(s);
+  assert.ok(rec && rec.hash && !JSON.stringify(rec).includes('secret1'), 'passcode is not stored in plain text');
+  await assert.rejects(A.signIn('wrong-pass', s), /Wrong passcode/);
+  assert.strictEqual(A.session(s), null);
+  const ok = await A.signIn('secret1', s);
+  assert.strictEqual(ok.name, 'Boss');
+  assert.strictEqual(A.session(s).name, 'Boss');
+  A.signOut(s);
+  assert.strictEqual(A.session(s), null);
+  assert.ok(A.constantTimeEqual(new Uint8Array([1, 2]), new Uint8Array([1, 2])));
+  assert.ok(!A.constantTimeEqual(new Uint8Array([1, 2]), new Uint8Array([1, 3])));
+  console.log('auth tests passed');
+})().catch((e) => { console.error(e); process.exit(1); });

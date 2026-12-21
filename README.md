@@ -1,4 +1,4 @@
-# OPTIMUS v5
+# OPTIMUS v6
 
 A local-first, plain-Markdown knowledge app. Your notes are `.md` text, links are `[[wikilinks]]`, and everything runs offline in the browser with no build step.
 
@@ -46,6 +46,13 @@ Tests: `node tests/core.test.js && node tests/features.test.js && node tests/v3.
 - **Full core-plugin list in Settings.** All 31 kepano core plugins are listed. Those marked "active" work. The rest show "not built yet (no effect)".
 
 To try attachments: open Tools > Import, and pick the files in `vault-sample/Attachments`. Then open "Attachments demo".
+
+## Welcome and sign-in (v6)
+- On first open, OPTIMUS asks you to create a local account: a name and a passcode of at least 6 characters.
+- Afterwards it asks for the passcode. The welcome screen then says "Hello, <name>."
+- The passcode is hashed with PBKDF2-SHA256 and 210,000 iterations. It is never stored in plain text.
+- This account lives only on this device. It is not a cloud login. Anyone with access to this browser profile can reach the stored hash and your notes. Cloud accounts need a backend (for example Supabase or Clerk), which this static app does not include.
+- Sign out is on the welcome screen.
 
 ## Design (v5)
 - Black background, white text, Space Mono throughout, Anton SC for the welcome watermark. A faint dot grid sits behind the app.

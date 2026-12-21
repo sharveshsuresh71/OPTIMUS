@@ -60,6 +60,7 @@
           <button id="welcome-new" class="primary" data-scramble>Create a note</button>
           <button id="welcome-open" data-scramble>Open a folder</button>
           <button id="welcome-cmd" data-scramble>Command palette</button>
+          <button id="welcome-signout" data-scramble>Sign out</button>
         </div>
       </div>
       <div class="foot">Move the pointer across the video to scrub it</div>
@@ -89,6 +90,21 @@
   <button id="mb-links">Links</button>
 </nav>
 
+<section id="gate" class="hidden" aria-label="Sign in">
+  <div class="veil"></div>
+  <form id="gate-form" autocomplete="on">
+    <div class="gate-brand">OPTIMUS</div>
+    <h1 id="gate-title">Sign in</h1>
+    <p id="gate-note" class="muted"></p>
+    <label id="gate-name-row" class="hidden">Name<input id="gate-name" autocomplete="username" maxlength="40"></label>
+    <label>Passcode<input id="gate-pass" type="password" autocomplete="current-password" minlength="6"></label>
+    <label id="gate-confirm-row" class="hidden">Confirm passcode<input id="gate-confirm" type="password" autocomplete="new-password"></label>
+    <div id="gate-error" role="alert"></div>
+    <button type="submit" class="primary" id="gate-submit">Sign in</button>
+    <p class="gate-fine">Your passcode and notes stay on this device. Anyone with access to this browser profile can open them.</p>
+  </form>
+</section>
+
 <div id="overlay" class="hidden">
   <div id="modal">
     <input id="modal-input" autocomplete="off">
@@ -105,6 +121,7 @@
 <script src="src/zip.js"></script>
 <script src="src/publish.js"></script>
 <script src="src/vault-fs.js"></script>
+<script src="src/auth.js"></script>
 <script src="src/ui.js"></script>
 <script src="src/app.js"></script>
 <script>if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');</script>
